@@ -23,6 +23,18 @@ Sonra tarayıcıda `http://localhost:3000` adresini aç.
 
 Not: Ücretsiz planda sunucu 15 dakika kimse girmezse uyur. İlk girişte uyanması 30–60 saniye sürebilir.
 
+## Masaüstü uygulaması (Windows .exe)
+
+`desktop/` klasörü, online oyunu kendi penceresinde açan bir Electron uygulamasıdır.
+
+```
+cd desktop
+npm install
+npm run build
+```
+
+Çıktı: `desktop/dist/SonMermi.exe` (tek dosya, kurulum gerektirmez).
+
 ## Dosyalar
 
 - `server.js` — bağlantılar, odalar, lobi

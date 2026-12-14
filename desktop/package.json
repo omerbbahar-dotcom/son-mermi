@@ -1,0 +1,36 @@
+{
+  "name": "son-mermi-desktop",
+  "productName": "SON MERMİ",
+  "version": "1.0.0",
+  "description": "SON MERMİ masaüstü uygulaması",
+  "main": "main.js",
+  "author": "Ömer",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node make-icon.js",
+    "build": "node make-icon.js && electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.sonmermi.desktop",
+    "productName": "SON MERMİ",
+    "files": [
+      "main.js",
+      "loading.html",
+      "icon.png"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "icon.png"
+    },
+    "portable": {
+      "artifactName": "SonMermi.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

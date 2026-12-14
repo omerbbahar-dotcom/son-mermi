@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>SON MERMİ</title>
+<style>
+  html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 40%, #22180f 0%, #0b0a09 70%); color: #e8dcc4;
+    font-family: "Segoe UI", system-ui, sans-serif; display: flex; align-items: center; justify-content: center; user-select: none; }
+  .box { text-align: center; }
+  h1 { font-size: 56px; margin: 0; letter-spacing: 4px; font-weight: 900; line-height: 1; text-shadow: 0 0 30px rgba(210,48,44,.35); }
+  h1 span { display: block; color: #d2302c; font-size: 72px; }
+  .cyl { width: 90px; height: 90px; margin: 36px auto 20px; animation: spin 1.2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #msg { color: #8b8070; font-size: 15px; min-height: 22px; }
+  #sub { color: #5a5046; font-size: 13px; margin-top: 6px; min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>SON<span>MERMİ</span></h1>
+  <svg class="cyl" viewBox="-50 -50 100 100">
+    <circle r="46" fill="#2b2b2e" stroke="#555" stroke-width="3"/>
+    <g fill="#0c0c0d" stroke="#777" stroke-width="2">
+      <circle cx="0" cy="-28" r="10" fill="#b3251f" stroke="#ff6b5e"/>
+      <circle cx="24" cy="-14" r="10"/><circle cx="24" cy="14" r="10"/>
+      <circle cx="0" cy="28" r="10"/><circle cx="-24" cy="14" r="10"/><circle cx="-24" cy="-14" r="10"/>
+    </g>
+    <circle r="7" fill="#151517" stroke="#666" stroke-width="2"/>
+  </svg>
+  <div id="msg">Sunucuya bağlanılıyor...</div>
+  <div id="sub"></div>
+</div>
+<script>
+  window.setStatus = (attempt, secs) => {
+    document.getElementById('msg').textContent = 'Sunucu uyanıyor, biraz sabır...';
+    document.getElementById('sub').textContent = secs > 75
+      ? `İnternet bağlantını kontrol et (${secs} sn)`
+      : `İlk açılış 30–60 saniye sürebilir (${secs} sn)`;
+  };
+</script>
+</body>
+</html>
