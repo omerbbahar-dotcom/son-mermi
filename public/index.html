@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SON MERMİ — Online Rus Ruleti</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="flash"></div>
+
+<!-- GİRİŞ -->
+<section id="lobby" class="screen active">
+  <div class="lobby-box">
+    <h1 class="logo">SON<span>MERMİ</span></h1>
+    <p class="tag">Bir altıpatlar. Kaç mermi olduğunu bilirsin — sırasını değil.</p>
+    <input id="nameInput" maxlength="16" placeholder="Takma adın" autocomplete="off">
+    <div class="modes">
+      <button class="mode-btn selected" data-mode="duel"><span>🔫</span><b>Düello</b><small>2 oyuncu • tek silah • eşyalar</small></button>
+      <button class="mode-btn" data-mode="bluff"><span>🃏</span><b>Blöf Masası</b><small>2–4 oyuncu • kart blöfü • herkese bir tabanca</small></button>
+    </div>
+    <button id="createBtn" class="btn big">Oda Kur</button>
+    <div class="or">ya da</div>
+    <div class="row">
+      <input id="codeInput" maxlength="4" placeholder="KOD" autocomplete="off">
+      <button id="joinBtn" class="btn">Katıl</button>
+    </div>
+    <div id="lobbyErr" class="err"></div>
+    <details class="rules">
+      <summary>Nasıl oynanır? — Blöf Masası</summary>
+      <ul>
+        <li>Herkese 5 kart dağıtılır: 🌙 Ay, ☀️ Güneş, ⭐ Yıldız ve joker <b>🐈‍⬛ Kara Kedi</b>. Her elde bir <b>masa kartı</b> seçilir.</li>
+        <li>Sıran gelince 1–3 kartı kapalı atarsın ve hepsi masa kartıymış gibi davranırsın. Kara Kedi her zaman doğru sayılır.</li>
+        <li>Sıradaki oyuncu ya kendi kartını atar ya da <b>"YALAN!"</b> der. Kartlar açılır: blöf yapan ya da haksız yere suçlayan kendi tabancasının tetiğini çeker.</li>
+        <li>Her tabancada 6 haznede 1 mermi var. Her tetikte ölme ihtimali artar (%17 → %20 → %25 → ...). Masada sağ kalan son kişi kazanır.</li>
+        <li>Kimsede kart kalmadıysa sıradaki oyuncu "Yalan!" demek zorundadır.</li>
+      </ul>
+    </details>
+    <details class="rules">
+      <summary>Nasıl oynanır? — Düello</summary>
+      <ul>
+        <li>Her doldurmada silaha kaç <b>dolu</b> ve kaç <b>boş</b> mermi konduğu herkese gösterilir, sonra silindir karıştırılır.</li>
+        <li>Sıran geldiğinde <b>kendine</b> ya da <b>rakibine</b> sıkarsın.</li>
+        <li>Kendine sıkıp <b>boş</b> çıkarsa sıra yine sendedir. Diğer her durumda sıra rakibe geçer.</li>
+        <li>Her doldurmada iki oyuncu da eşya alır. Sıkmadan önce istediğin kadar eşya kullanabilirsin.</li>
+        <li>Canı biten eli kaybeder. <b>2 eli</b> kazanan düelloyu alır. Süre dolarsa silah sana patlar!</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<!-- BEKLEME -->
+<section id="waiting" class="screen">
+  <div class="lobby-box">
+    <div class="mode-name" id="waitMode">Düello</div>
+    <h2 id="waitTitle">Rakip bekleniyor...</h2>
+    <p>Oda kodu</p>
+    <div id="roomCode" class="room-code">----</div>
+    <button id="copyBtn" class="btn">Davet linkini kopyala</button>
+    <p class="hint">Linki arkadaşına gönder ya da kodu söyle.</p>
+    <div id="seatList" class="seat-list"></div>
+    <button id="startBtn" class="btn big hidden">Oyunu Başlat</button>
+    <div id="startHint" class="hint"></div>
+  </div>
+</section>
+
+<!-- OYUN -->
+<section id="game" class="screen">
+  <div class="table" id="duelTable">
+    <div class="player-panel opp" id="oppPanel">
+      <div class="pinfo">
+        <div class="pname" id="oppName">Rakip</div>
+        <div class="wins" id="oppWins"></div>
+      </div>
+      <div class="hp" id="oppHp"></div>
+      <div class="status" id="oppStatus"></div>
+      <div class="items" id="oppItems"></div>
+    </div>
+
+    <div class="center">
+      <div class="round-label" id="roundLabel">1. EL</div>
+      <div class="gun-area">
+        <div class="cyl-wrap"><div class="pin">▼</div><svg id="cylinder" viewBox="-110 -110 220 220"></svg></div>
+        <div class="counts" id="counts"></div>
+      </div>
+      <div class="turn-label" id="turnLabel"></div>
+      <div class="timer"><div id="timerBar"></div></div>
+      <div class="actions">
+        <button id="shootSelf" class="btn shoot self">Kendine sık</button>
+        <button id="shootOpp" class="btn shoot opp">Rakibe sık</button>
+      </div>
+      <div id="barutBadge" class="badge hidden">🧨 Barut aktif: sıradaki dolu atış 2 hasar</div>
+    </div>
+
+    <div class="player-panel me" id="mePanel">
+      <div class="items" id="myItems"></div>
+      <div class="status" id="myStatus"></div>
+      <div class="hp" id="myHp"></div>
+      <div class="pinfo">
+        <div class="pname" id="myName">Sen</div>
+        <div class="wins" id="myWins"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLÖF MASASI -->
+  <div class="table bluff hidden" id="bluffTable">
+    <div class="seats" id="bSeats"></div>
+    <div class="b-center">
+      <div class="b-table-card">
+        <div class="lbl">MASA KARTI</div>
+        <div class="card big" id="bTableCard">?</div>
+      </div>
+      <div class="b-pile">
+        <div class="lbl">ORTADAKİ KARTLAR</div>
+        <div class="pile" id="bPile"></div>
+        <div class="last-play" id="bLastPlay"></div>
+      </div>
+    </div>
+    <div class="b-me">
+      <div class="turn-label" id="bTurnLabel"></div>
+      <div class="timer"><div id="bTimerBar"></div></div>
+      <div class="hand" id="bHand"></div>
+      <div class="actions">
+        <button id="bPlay" class="btn shoot self">Kartları at</button>
+        <button id="bCall" class="btn shoot opp">YALAN!</button>
+      </div>
+      <div class="my-gun" id="bMyGun"></div>
+    </div>
+  </div>
+
+  <aside class="side">
+    <div class="log" id="log"></div>
+    <div class="chat">
+      <div id="chatMsgs"></div>
+      <form id="chatForm"><input id="chatInput" maxlength="120" placeholder="Laf at..." autocomplete="off"></form>
+    </div>
+  </aside>
+
+  <div id="tooltip" class="tooltip hidden"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="overlay" class="overlay hidden">
+    <div class="overlay-box" id="overlayBox"></div>
+  </div>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="client.js"></script>
+</body>
+</html>
