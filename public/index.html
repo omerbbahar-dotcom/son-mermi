@@ -73,12 +73,14 @@
 
 <!-- OYUN -->
 <section id="game" class="screen">
+  <div class="stage">
+  <canvas id="scene3d"></canvas>
   <div class="table" id="duelTable">
     <div class="opp-row" id="oppRow"></div>
 
     <div class="center">
-      <div class="round-label" id="roundLabel">1. EL</div>
       <div class="gun-area">
+        <div class="round-label" id="roundLabel">1. EL</div>
         <div class="cyl-wrap"><div class="pin">▼</div><svg id="cylinder" viewBox="-110 -110 220 220"></svg></div>
         <div class="counts" id="counts"></div>
       </div>
@@ -129,6 +131,8 @@
     </div>
   </div>
 
+  </div><!-- /stage -->
+
   <aside class="side">
     <div class="log" id="log"></div>
     <div class="chat">
@@ -147,5 +151,6 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="client.js"></script>
+<script type="module" src="scene3d.js"></script>
 </body>
 </html>

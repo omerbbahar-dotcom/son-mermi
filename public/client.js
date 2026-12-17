@@ -60,7 +60,8 @@ $('copyBtn').onclick = () => {
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
 
 let CARDS = {};
-socket.on('defs', (d) => { ITEMS = d.items; CARDS = d.cards; });
+socket.on('defs', (d) => { ITEMS = d.items; CARDS = d.cards; window.ITEMS_DEF = d.items; });
+window.getS = () => S;
 socket.on('errorMsg', (m) => { $('lobbyErr').textContent = m; });
 socket.on('joined', ({ code }) => { $('roomCode').textContent = code; show('waiting'); history.replaceState(null, '', `/?oda=${code}`); });
 socket.on('disconnect', () => toast('Sunucu bağlantısı koptu', true));
@@ -74,6 +75,7 @@ socket.on('state', (st) => {
   $('duelTable').classList.toggle('hidden', st.mode !== 'duel');
   $('bluffTable').classList.toggle('hidden', st.mode !== 'bluff');
   if (st.mode === 'bluff') renderBluff(); else render();
+  if (window.Scene3D) try { Scene3D.update(S); } catch (e) { console.error(e); }
 });
 
 function renderLobby() {
@@ -136,7 +138,7 @@ function render() {
   renderItems($('myItems'), mine.items, prevItems[me] || [], canAct);
   prevItems = P.map(p => p.items.slice());
 
-  $('roundLabel').textContent = roundText() + `  •  ${P.filter(p => p.alive).length} OYUNCU AYAKTA`;
+  $('roundLabel').innerHTML = roundText() + `<br>${P.filter(p => p.alive).length} OYUNCU AYAKTA`;
 
   const tl = $('turnLabel');
   tl.textContent = S.phase !== 'playing' ? '' : !iAlive ? '💀 Elendin — masayı izliyorsun'
@@ -241,6 +243,7 @@ document.addEventListener('keydown', (e) => {
 // ---------------- Efektler ----------------
 socket.on('fx', (f) => {
   if (!S && f.type !== 'private') return;
+  if (window.Scene3D) try { Scene3D.fx(f, S); } catch (e) { console.error(e); }
   const me = S ? S.you : 0;
   switch (f.type) {
     case 'shot': {
@@ -255,7 +258,7 @@ socket.on('fx', (f) => {
           SFX.click();
           bigText('tık', 'blank');
         }
-      }, 250);
+      }, 600);
       break;
     }
     case 'load': {
@@ -422,7 +425,7 @@ function renderBluff() {
     </div>`;
   }).join('');
 
-  $('bRoundLabel').textContent = S.rounds > 1 ? roundText() : '';
+  $('bRoundLabel').textContent = [S.rounds > 1 ? roundText() : '', S.table ? 'MASA KARTI: ' + CARDS[S.table].name.toUpperCase() : ''].filter(Boolean).join('   •   ');
 
   // Masa kartı & ortadaki kartlar
   $('bTableCard').outerHTML = S.table
@@ -508,7 +511,7 @@ function bluffFx(f, me) {
       break;
     }
     case 'trigger': {
-      overlay(`<div class="trigger-gun spin">🔫</div><h2 style="font-size:28px">${nm(f.player)}</h2>
+      overlay(`<h2 style="font-size:28px">🎯 ${nm(f.player)}</h2>
         <div class="sub">Ölme ihtimali: <b style="color:var(--red2)">%${f.chance}</b></div>`);
       setTimeout(() => {
         if (f.live) {

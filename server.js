@@ -12,6 +12,7 @@ const server = http.createServer(app);
 const io = new Server(server);
 C.io = io;
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules', 'three', 'build'), { maxAge: '7d' }));
 app.get('/health', (_req, res) => res.json({ ok: true, rooms: C.rooms.size }));
 const PORT = process.env.PORT || 3000;
 
