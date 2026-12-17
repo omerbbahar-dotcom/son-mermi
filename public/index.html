@@ -34,6 +34,7 @@
         <li>Sıradaki oyuncu ya kendi kartını atar ya da <b>"YALAN!"</b> der. Kartlar açılır: blöf yapan ya da haksız yere suçlayan kendi tabancasının tetiğini çeker.</li>
         <li>Her tabancada 6 haznede 1 mermi var. Her tetikte ölme ihtimali artar (%17 → %20 → %25 → ...). Masada sağ kalan son kişi kazanır.</li>
         <li>Kimsede kart kalmadıysa sıradaki oyuncu "Yalan!" demek zorundadır.</li>
+        <li>Oda sahibi <b>1–5 raund</b> seçer. Her raundda tabancalar yeniden doldurulur; en çok raund kazanan şampiyon olur, eşitlikte uzatma raundu oynanır.</li>
       </ul>
     </details>
     <details class="rules">
@@ -43,7 +44,8 @@
         <li>2–4 kişi oynanır. Sıran geldiğinde <b>kendine</b> ya da istediğin bir <b>rakibe</b> sıkarsın.</li>
         <li>Kendine sıkıp <b>boş</b> çıkarsa sıra yine sendedir. Diğer her durumda sıra sıradaki oyuncuya geçer.</li>
         <li>Her doldurmada herkes eşya alır. Sıkmadan önce istediğin kadar eşya kullanabilirsin.</li>
-        <li>Canı biten masadan düşer. 2 kişide <b>2 eli</b> kazanan, 3–4 kişide masada <b>son kalan</b> kazanır. Süre dolarsa silah sana patlar!</li>
+        <li>Canı biten masadan düşer, masada son kalan raundu kazanır. Süre dolarsa silah sana patlar!</li>
+        <li>Oda sahibi <b>1–5 raund</b> seçer. En çok raund kazanan şampiyon olur; eşitlikte uzatma raundu oynanır.</li>
       </ul>
     </details>
   </div>
@@ -58,6 +60,11 @@
     <div id="roomCode" class="room-code">----</div>
     <button id="copyBtn" class="btn">Davet linkini kopyala</button>
     <p class="hint">Linki arkadaşına gönder ya da kodu söyle.</p>
+    <div class="round-pick-box">
+      <div class="lbl">RAUND SAYISI</div>
+      <div id="roundPick" class="round-pick"></div>
+      <div id="roundHint" class="hint"></div>
+    </div>
     <div id="seatList" class="seat-list"></div>
     <button id="startBtn" class="btn big hidden">Oyunu Başlat</button>
     <div id="startHint" class="hint"></div>
@@ -97,6 +104,7 @@
 
   <!-- ÜFÜRME ŞOV -->
   <div class="table bluff hidden" id="bluffTable">
+    <div class="round-label" id="bRoundLabel"></div>
     <div class="seats" id="bSeats"></div>
     <div class="b-center">
       <div class="b-table-card">

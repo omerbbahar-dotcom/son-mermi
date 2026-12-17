@@ -84,6 +84,18 @@ function renderLobby() {
   $('seatList').innerHTML = S.players.map((p, i) => p
     ? `<div>${p.host ? '👑 ' : ''}${esc(p.name)}${i === S.you ? ' (sen)' : ''}</div>`
     : '<div class="empty">boş sandalye</div>').join('');
+  const rp = $('roundPick');
+  rp.innerHTML = '';
+  for (let n = 1; n <= 5; n++) {
+    const b = document.createElement('button');
+    b.textContent = n;
+    b.className = n === S.rounds ? 'on' : '';
+    b.disabled = !S.isHost;
+    b.onclick = () => socket.emit('setRounds', n);
+    rp.appendChild(b);
+  }
+  $('roundHint').textContent = (S.rounds === 1 ? 'Tek raund: masada son kalan kazanır.' : `${S.rounds} raund oynanır, en çok kazanan şampiyon.`)
+    + (S.isHost ? '' : ' (Oda sahibi seçer)');
   $('startBtn').classList.toggle('hidden', S.autoStart || !S.isHost);
   $('startBtn').disabled = n < S.minPlayers;
   $('startHint').textContent = S.autoStart ? '' : S.isHost
@@ -106,7 +118,7 @@ function render() {
     const d = document.createElement('div');
     d.className = 'player-panel opp' + (!p.alive ? ' dead' : '') + (S.phase === 'playing' && S.turn === i && p.alive ? ' active' : '');
     d.innerHTML = `<div class="pinfo"><div class="pname">${!p.alive ? '💀 ' : ''}${esc(p.name)}${!p.connected ? ' 🔌' : ''}</div>
-        <div class="wins">${pips(p.wins, S.winsNeeded)}</div></div>
+        <div class="wins">${pips(p.wins, S.rounds)}</div></div>
       <div class="hp">${p.alive ? hearts(p.hp, S.maxHp) : ''}</div>
       <div class="status">${p.mirror ? '🪞 Ayna hazır' : ''}</div>
       <div class="items"></div>`;
@@ -117,16 +129,14 @@ function render() {
   // Benim panelim
   const mine = P[me];
   $('myName').textContent = mine.name + ' (sen)';
-  $('myWins').innerHTML = pips(mine.wins, S.winsNeeded);
+  $('myWins').innerHTML = pips(mine.wins, S.rounds);
   $('myHp').innerHTML = mine.alive ? hearts(mine.hp, S.maxHp) : '💀';
   $('myStatus').textContent = mine.mirror ? '🪞 Ayna hazır' : '';
   $('mePanel').classList.toggle('active', myTurn && iAlive);
   renderItems($('myItems'), mine.items, prevItems[me] || [], canAct);
   prevItems = P.map(p => p.items.slice());
 
-  $('roundLabel').textContent = S.winsNeeded > 1
-    ? `${S.round}. EL  •  ${P.map(p => p.wins).join(' - ')}`
-    : `${P.filter(p => p.alive).length} OYUNCU AYAKTA`;
+  $('roundLabel').textContent = roundText() + `  •  ${P.filter(p => p.alive).length} OYUNCU AYAKTA`;
 
   const tl = $('turnLabel');
   tl.textContent = S.phase !== 'playing' ? '' : !iAlive ? '💀 Elendin — masayı izliyorsun'
@@ -158,6 +168,8 @@ function render() {
   if (S.phase === 'matchEnd') showMatchEnd();
 }
 
+const roundText = () => (S.round > S.rounds ? 'UZATMA RAUNDU' : `RAUND ${S.round}/${S.rounds}`);
+const scoreHtml = () => S.players.map(p => `${esc(p.name)} <b>${p.wins}</b>`).join(' &nbsp;•&nbsp; ');
 const pips = (n, max) => Array.from({ length: Math.max(1, max || 1) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
 const hearts = (hp, max) => Array.from({ length: max }, (_, i) => `<span class="${i < hp ? '' : 'lost'}">⚡</span>`).join('');
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -269,7 +281,8 @@ socket.on('fx', (f) => {
       const won = f.winner === me;
       setTimeout(() => {
         won ? SFX.win() : SFX.lose();
-        overlay(`<h2 style="color:${won ? 'var(--gold)' : 'var(--red2)'}">${won ? 'ELİ KAZANDIN' : 'ELİ KAYBETTİN'}</h2><div class="sub">Sıradaki el hazırlanıyor...</div>`, 3000);
+        overlay(`<h2 style="color:${won ? 'var(--gold)' : 'var(--red2)'}">${won ? 'RAUNDU KAZANDIN' : `RAUNDU ${esc(S.players[f.winner].name).toUpperCase()} ALDI`}</h2>
+          <div class="sub">${scoreHtml()}</div><div class="sub">Sıradaki raund hazırlanıyor...</div>`, 3000);
       }, 1200);
       break;
     }
@@ -289,7 +302,7 @@ function showMatchEnd() {
   const waiting = S.players.filter(p => p.connected && p.rematch).length;
   const total = S.players.filter(p => p.connected).length;
   const html = `<h2 style="color:${won ? 'var(--gold)' : 'var(--red2)'}">${won ? '👑 RULETİ KAZANDIN' : '💀 KAYBETTİN'}</h2>
-    <div class="sub">${winner ? `Kazanan: <b>${esc(winner.name)}</b>` : ''}${S.winsNeeded > 1 ? ' • ' + S.players.map(p => p.wins).join(' - ') : ''}</div>
+    <div class="sub">${winner ? `Kazanan: <b>${esc(winner.name)}</b>` : ''}${S.rounds > 1 ? '<br>' + scoreHtml() : ''}</div>
     ${others.length ? `<button class="btn big" id="rematchBtn" ${iAsked ? 'disabled' : ''}>${iAsked ? `Diğerleri bekleniyor (${waiting}/${total})` : `Rövanş (${waiting}/${total})`}</button>`
       : '<div class="sub">Herkes ayrıldı. Oda lobiye dönüyor...</div>'}
     <button class="btn" onclick="location.href='/'">Ana menü</button>`;
@@ -405,8 +418,11 @@ function renderBluff() {
       <div class="scards">${p.alive ? Array.from({ length: p.cards }, () => '<div class="mini-card"></div>').join('') : ''}</div>
       <div class="gun-meter" title="Çekilen tetik sayısı">${meter}</div>
       <div class="chance ${chance >= 50 ? 'hot' : ''}">${p.alive ? `sıradaki tetik: %${chance}` : 'öldü'}</div>
+      ${S.rounds > 1 ? `<div class="swins">${pips(p.wins, S.rounds)}</div>` : ''}
     </div>`;
   }).join('');
+
+  $('bRoundLabel').textContent = S.rounds > 1 ? roundText() : '';
 
   // Masa kartı & ortadaki kartlar
   $('bTableCard').outerHTML = S.table
@@ -466,6 +482,9 @@ function bluffFx(f, me) {
   const P = S ? S.players : [];
   const nm = (i) => (P[i] ? esc(P[i].name) : '?');
   switch (f.type) {
+    case 'roundStart':
+      toast(f.round > f.rounds ? 'UZATMA RAUNDU!' : `RAUND ${f.round}/${f.rounds}`);
+      break;
     case 'deal':
       SFX.load();
       overlay(`<h2>YENİ EL</h2><div class="sub">Masa kartı</div>${cardHtml(f.table, 'big')}
@@ -517,8 +536,8 @@ function showBluffEnd() {
   const iAsked = S.players[S.you].rematch;
   const waiting = S.players.filter(p => p.connected && p.rematch).length;
   const total = S.players.filter(p => p.connected).length;
-  const html = `<h2 style="color:${won ? 'var(--gold)' : 'var(--red2)'}">${won ? '👑 MASADAN SAĞ KALKTIN' : '💀 KAYBETTİN'}</h2>
-    <div class="sub">${winner ? `Kazanan: <b>${esc(winner.name)}</b>` : ''}</div>
+  const html = `<h2 style="color:${won ? 'var(--gold)' : 'var(--red2)'}">${won ? '👑 ŞAMPİYON SENSİN' : '💀 KAYBETTİN'}</h2>
+    <div class="sub">${winner ? `Kazanan: <b>${esc(winner.name)}</b>` : ''}${S.rounds > 1 ? '<br>' + scoreHtml() : ''}</div>
     ${others.length ? `<button class="btn big" id="rematchBtn" ${iAsked ? 'disabled' : ''}>${iAsked ? `Diğerleri bekleniyor (${waiting}/${total})` : `Tekrar oyna (${waiting}/${total})`}</button>`
       : '<div class="sub">Herkes ayrıldı. Oda lobiye dönüyor...</div>'}
     <button class="btn" onclick="location.href='/'">Ana menü</button>`;

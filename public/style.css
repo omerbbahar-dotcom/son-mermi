@@ -229,3 +229,16 @@ input:focus { border-color: var(--gold); }
 .card.big.pc .suit { font-size: 30px; }
 .card.pc small { display: none; }
 .card.big.pc small { display: block; bottom: 8px; }
+
+/* ---------- Raund seçimi ---------- */
+.round-pick-box { margin-top: 8px; }
+.round-pick { display: flex; gap: 8px; justify-content: center; }
+.round-pick button { width: 46px; height: 46px; border-radius: 8px; background: #15110d; border: 1px solid #3b3026; color: var(--ink);
+  font-size: 18px; font-weight: 700; cursor: pointer; font-family: var(--mono); transition: .15s; }
+.round-pick button:hover:not(:disabled) { border-color: var(--gold); }
+.round-pick button.on { background: var(--gold); color: #1a1209; border-color: var(--gold); }
+.round-pick button:disabled:not(.on) { opacity: .35; cursor: default; }
+.seat .swins { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+.seat .swins i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--gold); display: inline-block; }
+.seat .swins i.on { background: var(--gold); }
+#bRoundLabel { text-align: center; }

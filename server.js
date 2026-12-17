@@ -47,7 +47,7 @@ io.on('connection', (socket) => {
     if (room) return;
     const M = MODES[mode] || duel;
     name = clean(name, 16) || 'Yabancı';
-    const r = { code: C.makeCode(), mode: M, players: Array(M.seats).fill(null), phase: 'lobby', log: [], host: socket.id };
+    const r = { code: C.makeCode(), mode: M, players: Array(M.seats).fill(null), phase: 'lobby', log: [], host: socket.id, rounds: 3 };
     rooms.set(r.code, r);
     join(r, name);
     log(r, `${name} ${M.name} odasını kurdu.`);
@@ -76,7 +76,16 @@ io.on('connection', (socket) => {
     room.mode.startMatch(room);
   });
 
-  // Düello eylemleri
+  socket.on('setRounds', (n) => {
+    if (!room || room.phase !== 'lobby' || room.host !== socket.id) return;
+    n = Number(n);
+    if (!Number.isInteger(n) || n < C.MIN_ROUNDS || n > C.MAX_ROUNDS) return;
+    room.rounds = n;
+    log(room, `Raund sayısı: ${n}`);
+    broadcast(room);
+  });
+
+  // Rulet eylemleri
   socket.on('shoot', (target) => { if (room && room.mode === duel && Number.isInteger(target)) duel.shoot(room, seat(), target); });
   socket.on('useItem', (slot) => { if (room && room.mode === duel) duel.useItem(room, seat(), Number(slot)); });
   // Blöf eylemleri
