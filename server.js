@@ -93,11 +93,31 @@ io.on('connection', (socket) => {
   socket.on('playCards', (idxs) => { if (room && room.mode === bluff) bluff.play(room, seat(), idxs); });
   socket.on('callLiar', () => { if (room && room.mode === bluff) bluff.call(room, seat()); });
 
-  socket.on('chat', (msg) => {
-    if (!room) return;
-    msg = clean(msg, 120);
-    const pi = seat();
-    if (msg && pi >= 0) io.to(room.code).emit('chat', { from: pi, name: room.players[pi].name, msg });
+  // ---- Sesli sohbet (WebRTC): ses oyuncular arasında doğrudan akar, sunucu yalnızca bağlantıyı kurar
+  const voiceName = () => { const pi = seat(); return pi >= 0 ? room.players[pi].name : '?'; };
+  function voiceLeave() {
+    if (!room || !room.voice || !room.voice.has(socket.id)) return;
+    room.voice.delete(socket.id);
+    socket.to(room.code).emit('voice:left', { id: socket.id });
+  }
+  socket.on('voice:join', () => {
+    if (!room || seat() < 0) return;
+    room.voice = room.voice || new Map();
+    if (room.voice.has(socket.id)) return;
+    const peers = [...room.voice].map(([id, v]) => ({ id, name: v.name }));
+    room.voice.set(socket.id, { name: voiceName() });
+    socket.emit('voice:peers', peers);           // yeni gelen, mevcut herkese teklif gönderir
+    socket.to(room.code).emit('voice:new', { id: socket.id, name: voiceName() });
+  });
+  socket.on('voice:leave', voiceLeave);
+  socket.on('voice:signal', ({ to, data } = {}) => {
+    if (!room || !room.voice || !room.voice.has(socket.id) || !room.voice.has(to)) return;
+    if (JSON.stringify(data || '').length > 20000) return;
+    io.to(to).emit('voice:signal', { from: socket.id, name: voiceName(), data });
+  });
+  socket.on('voice:mute', (muted) => {
+    if (!room || !room.voice || !room.voice.has(socket.id)) return;
+    socket.to(room.code).emit('voice:mute', { id: socket.id, muted: !!muted });
   });
 
   socket.on('rematch', () => {
@@ -114,6 +134,7 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     if (!room) return;
+    voiceLeave();
     const r = room;
     const pi = seat();
     if (pi < 0) return;

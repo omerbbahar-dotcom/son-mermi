@@ -1,5 +1,5 @@
 // SON MERMİ — masaüstü uygulaması. Online sunucudaki oyunu kendi penceresinde açar.
-const { app, BrowserWindow, net, shell } = require('electron');
+const { app, BrowserWindow, net, shell, session } = require('electron');
 const path = require('path');
 
 const GAME_URL = process.env.SON_MERMI_URL || 'https://son-mermi.onrender.com';
@@ -60,5 +60,13 @@ async function connect() {
   if (!win.isDestroyed()) win.loadURL(GAME_URL);
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  // Sesli sohbet: mikrofon iznini yalnızca oyun sitesine ver
+  const fromGame = (url) => typeof url === 'string' && url.startsWith(GAME_URL);
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => {
+    cb(perm === 'media' && fromGame(details.requestingUrl || wc.getURL()) && !(details.mediaTypes || []).includes('video'));
+  });
+  session.defaultSession.setPermissionCheckHandler((wc, perm, origin) => perm === 'media' && fromGame(origin || (wc && wc.getURL())));
+  createWindow();
+});
 app.on('window-all-closed', () => app.quit());

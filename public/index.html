@@ -67,6 +67,7 @@
     </div>
     <div id="seatList" class="seat-list"></div>
     <button id="startBtn" class="btn big hidden">Oyunu Başlat</button>
+    <div class="lobby-voice"><button class="btn ghost" id="voiceJoinLobby">🎙️ Sesli sohbete katıl</button><span id="voiceLobbyInfo"></span></div>
     <div id="startHint" class="hint"></div>
   </div>
 </section>
@@ -135,9 +136,15 @@
 
   <aside class="side">
     <div class="log" id="log"></div>
-    <div class="chat">
-      <div id="chatMsgs"></div>
-      <form id="chatForm"><input id="chatInput" maxlength="120" placeholder="Laf at..." autocomplete="off"></form>
+    <div class="voice" id="voicePanel">
+      <div class="voice-head">🎙️ SESLİ SOHBET</div>
+      <div id="voiceList" class="voice-list"></div>
+      <div class="voice-btns">
+        <button class="btn" id="voiceJoin">🎙️ Sese katıl</button>
+        <button class="btn hidden" id="voiceMute">🔇 Sustur <small>(M)</small></button>
+        <button class="btn ghost hidden" id="voiceLeave">Ayrıl</button>
+      </div>
+      <div id="voiceHint" class="voice-hint">Mikrofon izni istenir. Ses doğrudan oyuncular arasında gider.</div>
     </div>
   </aside>
 
@@ -151,6 +158,7 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="client.js"></script>
+<script src="voice.js"></script>
 <script type="module" src="scene3d.js"></script>
 </body>
 </html>

@@ -363,21 +363,6 @@ let lastSec = 0;
   requestAnimationFrame(loop);
 })();
 
-// ---------------- Sohbet ----------------
-$('chatForm').onsubmit = (e) => {
-  e.preventDefault();
-  const v = $('chatInput').value.trim();
-  if (v) socket.emit('chat', v);
-  $('chatInput').value = '';
-};
-socket.on('chat', ({ from, name, msg }) => {
-  const d = document.createElement('div');
-  if (S && from !== S.you) d.className = 'them';
-  d.innerHTML = `<b>${esc(name)}:</b> ${esc(msg)}`;
-  $('chatMsgs').appendChild(d);
-  $('chatMsgs').scrollTop = 1e9;
-});
-
 // =====================================================================
 // ÜFÜRME ŞOV
 // =====================================================================
