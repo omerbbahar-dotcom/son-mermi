@@ -77,7 +77,7 @@ io.on('connection', (socket) => {
   });
 
   // Düello eylemleri
-  socket.on('shoot', (target) => { if (room && room.mode === duel && (target === 'self' || target === 'opp')) duel.shoot(room, seat(), target); });
+  socket.on('shoot', (target) => { if (room && room.mode === duel && Number.isInteger(target)) duel.shoot(room, seat(), target); });
   socket.on('useItem', (slot) => { if (room && room.mode === duel) duel.useItem(room, seat(), Number(slot)); });
   // Blöf eylemleri
   socket.on('playCards', (idxs) => { if (room && room.mode === bluff) bluff.play(room, seat(), idxs); });

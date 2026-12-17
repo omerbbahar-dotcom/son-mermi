@@ -92,32 +92,61 @@ function renderLobby() {
 }
 
 function render() {
-  const me = S.you, opp = 1 - me;
-  const P = S.players;
-  $('myName').textContent = (P[me] ? P[me].name : '?') + ' (sen)';
-  $('oppName').textContent = P[opp] ? P[opp].name : '—';
-  $('myWins').innerHTML = pips(S.wins[me]);
-  $('oppWins').innerHTML = pips(S.wins[opp]);
-  $('myHp').innerHTML = hearts(S.hp[me], S.maxHp);
-  $('oppHp').innerHTML = hearts(S.hp[opp], S.maxHp);
-  $('myStatus').textContent = S.mirror[me] ? '🪞 Ayna hazır' : '';
-  $('oppStatus').textContent = S.mirror[opp] ? '🪞 Ayna hazır' : '';
-  $('roundLabel').textContent = `${S.round}. EL  •  ${S.wins[me]} - ${S.wins[opp]}`;
-
+  const me = S.you, P = S.players;
   const myTurn = S.phase === 'playing' && S.turn === me;
-  const canAct = myTurn && !S.busy;
-  $('mePanel').classList.toggle('active', S.phase === 'playing' && S.turn === me);
-  $('oppPanel').classList.toggle('active', S.phase === 'playing' && S.turn === opp);
-  const tl = $('turnLabel');
-  tl.textContent = S.phase !== 'playing' ? '' : S.busy ? '...' : myTurn ? 'SIRA SENDE' : `${P[opp] ? P[opp].name : 'Rakip'} düşünüyor...`;
-  tl.classList.toggle('mine', myTurn);
-  $('shootSelf').disabled = !canAct;
-  $('shootOpp').disabled = !canAct;
-  $('barutBadge').classList.toggle('hidden', !S.barut);
+  const iAlive = P[me] && P[me].alive;
+  const canAct = myTurn && !S.busy && iAlive;
+  const multi = P.length > 2;
 
-  renderItems($('myItems'), S.items[me], prevItems[me], canAct);
-  renderItems($('oppItems'), S.items[opp], prevItems[opp], false);
-  prevItems = [S.items[0].slice(), S.items[1].slice()];
+  // Rakip panelleri
+  const row = $('oppRow');
+  row.innerHTML = '';
+  P.forEach((p, i) => {
+    if (i === me) return;
+    const d = document.createElement('div');
+    d.className = 'player-panel opp' + (!p.alive ? ' dead' : '') + (S.phase === 'playing' && S.turn === i && p.alive ? ' active' : '');
+    d.innerHTML = `<div class="pinfo"><div class="pname">${!p.alive ? '💀 ' : ''}${esc(p.name)}${!p.connected ? ' 🔌' : ''}</div>
+        <div class="wins">${pips(p.wins, S.winsNeeded)}</div></div>
+      <div class="hp">${p.alive ? hearts(p.hp, S.maxHp) : ''}</div>
+      <div class="status">${p.mirror ? '🪞 Ayna hazır' : ''}</div>
+      <div class="items"></div>`;
+    renderItems(d.querySelector('.items'), p.items, prevItems[i] || [], false);
+    row.appendChild(d);
+  });
+
+  // Benim panelim
+  const mine = P[me];
+  $('myName').textContent = mine.name + ' (sen)';
+  $('myWins').innerHTML = pips(mine.wins, S.winsNeeded);
+  $('myHp').innerHTML = mine.alive ? hearts(mine.hp, S.maxHp) : '💀';
+  $('myStatus').textContent = mine.mirror ? '🪞 Ayna hazır' : '';
+  $('mePanel').classList.toggle('active', myTurn && iAlive);
+  renderItems($('myItems'), mine.items, prevItems[me] || [], canAct);
+  prevItems = P.map(p => p.items.slice());
+
+  $('roundLabel').textContent = S.winsNeeded > 1
+    ? `${S.round}. EL  •  ${P.map(p => p.wins).join(' - ')}`
+    : `${P.filter(p => p.alive).length} OYUNCU AYAKTA`;
+
+  const tl = $('turnLabel');
+  tl.textContent = S.phase !== 'playing' ? '' : !iAlive ? '💀 Elendin — masayı izliyorsun'
+    : S.busy ? '...' : myTurn ? (multi ? 'SIRA SENDE — hedefini seç' : 'SIRA SENDE') : `${esc(P[S.turn].name)} düşünüyor...`;
+  tl.classList.toggle('mine', canAct);
+  $('shootSelf').disabled = !canAct;
+
+  // Hedef düğmeleri: her canlı rakip için bir tane
+  const tg = $('shootTargets');
+  tg.innerHTML = '';
+  P.forEach((p, i) => {
+    if (i === me || !p.alive) return;
+    const b = document.createElement('button');
+    b.className = 'btn shoot opp';
+    b.textContent = multi ? `🔫 ${p.name}` : 'Rakibe sık';
+    b.disabled = !canAct;
+    b.onclick = () => { SFX.cock(); socket.emit('shoot', i); lockButtons(); };
+    tg.appendChild(b);
+  });
+  $('barutBadge').classList.toggle('hidden', !S.barut);
 
   renderCylinder();
   $('counts').innerHTML = `
@@ -126,11 +155,10 @@ function render() {
     <div class="c" style="color:var(--dim)">${S.remaining}/${S.total} hazne</div>`;
 
   renderLog();
-
   if (S.phase === 'matchEnd') showMatchEnd();
 }
 
-const pips = (n) => Array.from({ length: 2 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+const pips = (n, max) => Array.from({ length: Math.max(1, max || 1) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
 const hearts = (hp, max) => Array.from({ length: max }, (_, i) => `<span class="${i < hp ? '' : 'lost'}">⚡</span>`).join('');
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -190,13 +218,12 @@ function renderCylinder() {
 }
 
 // ---------------- Eylemler ----------------
-$('shootSelf').onclick = () => { SFX.cock(); socket.emit('shoot', 'self'); lockButtons(); };
-$('shootOpp').onclick = () => { SFX.cock(); socket.emit('shoot', 'opp'); lockButtons(); };
-function lockButtons() { $('shootSelf').disabled = $('shootOpp').disabled = true; }
+$('shootSelf').onclick = () => { SFX.cock(); socket.emit('shoot', S.you); lockButtons(); };
+function lockButtons() { document.querySelectorAll('#duelTable .btn.shoot').forEach(b => (b.disabled = true)); }
 document.addEventListener('keydown', (e) => {
   if (document.activeElement.tagName === 'INPUT' || !S || S.phase !== 'playing' || S.mode !== 'duel') return;
   if (e.key === '1') $('shootSelf').click();
-  if (e.key === '2') $('shootOpp').click();
+  if (e.key === '2') { const t = document.querySelector('#shootTargets .btn'); if (t) t.click(); }
 });
 
 // ---------------- Efektler ----------------
@@ -211,6 +238,7 @@ socket.on('fx', (f) => {
           flash(f.victim === me ? 'hit' : 'white');
           if (f.victim === me) shake();
           bigText(f.reflected ? 'SEKTİ!' : (f.dmg > 1 ? 'GÜM! x2' : 'GÜM!'), 'live');
+          if (f.died) setTimeout(() => toast(f.victim === me ? '💀 Masadan düştün!' : `💀 ${S.players[f.victim].name} masadan düştü!`), 700);
         } else {
           SFX.click();
           bigText('tık', 'blank');
@@ -255,14 +283,15 @@ socket.on('fx', (f) => {
 
 function showMatchEnd() {
   const won = S.winner === S.you;
-  const opp = S.players[1 - S.you];
-  const waitingOpp = opp && opp.rematch;
-  const iAsked = S.players[S.you] && S.players[S.you].rematch;
-  const html = `<h2 style="color:${won ? 'var(--gold)' : 'var(--red2)'}">${won ? '👑 DÜELLOYU KAZANDIN' : '💀 KAYBETTİN'}</h2>
-    <div class="sub">${S.wins[S.you]} - ${S.wins[1 - S.you]}</div>
-    ${opp && opp.connected ? `<button class="btn big" id="rematchBtn" ${iAsked ? 'disabled' : ''}>${iAsked ? 'Rakip bekleniyor...' : 'Rövanş'}</button>
-            ${waitingOpp && !iAsked ? '<div class="sub">Rakibin rövanş istiyor!</div>' : ''}`
-          : '<div class="sub">Rakip ayrıldı. Yeni rakip için oda hazırlanıyor...</div>'}
+  const winner = S.winner != null ? S.players[S.winner] : null;
+  const others = S.players.filter((p, i) => i !== S.you && p.connected);
+  const iAsked = S.players[S.you].rematch;
+  const waiting = S.players.filter(p => p.connected && p.rematch).length;
+  const total = S.players.filter(p => p.connected).length;
+  const html = `<h2 style="color:${won ? 'var(--gold)' : 'var(--red2)'}">${won ? '👑 RULETİ KAZANDIN' : '💀 KAYBETTİN'}</h2>
+    <div class="sub">${winner ? `Kazanan: <b>${esc(winner.name)}</b>` : ''}${S.winsNeeded > 1 ? ' • ' + S.players.map(p => p.wins).join(' - ') : ''}</div>
+    ${others.length ? `<button class="btn big" id="rematchBtn" ${iAsked ? 'disabled' : ''}>${iAsked ? `Diğerleri bekleniyor (${waiting}/${total})` : `Rövanş (${waiting}/${total})`}</button>`
+      : '<div class="sub">Herkes ayrıldı. Oda lobiye dönüyor...</div>'}
     <button class="btn" onclick="location.href='/'">Ana menü</button>`;
   setTimeout(() => {
     if (S.phase !== 'matchEnd') return;
@@ -334,15 +363,26 @@ socket.on('chat', ({ from, name, msg }) => {
 });
 
 // =====================================================================
-// BLÖF MASASI
+// ÜFÜRME ŞOV
 // =====================================================================
 function renderLog() {
   $('log').innerHTML = S.log.map(l => `<div>${esc(l.text)}</div>`).join('');
   $('log').scrollTop = 1e9;
 }
-const cardHtml = (key, extra = '') => {
-  const c = CARDS[key] || { icon: '?', name: '' };
-  return `<div class="card ${c.wild ? 'wild' : ''} ${extra}">${c.icon}<small>${esc(c.name.toUpperCase())}</small></div>`;
+// İskambil kartı: card = { r: 'A'|'K'|'Q'|'J'|'JK', s: '♠'|'♥'|'♦'|'♣' } ya da sadece rütbe (masa kartı)
+const cardHtml = (card, extra = '') => {
+  const r = typeof card === 'string' ? card : card.r;
+  const s = typeof card === 'string' ? '' : card.s;
+  const def = CARDS[r] || { name: '?', letter: '?' };
+  if (def.wild) return `<div class="card pc joker ${extra}"><div class="corner">★</div><div class="rank">🃏</div><small>JOKER</small><div class="corner br">★</div></div>`;
+  const red = s === '♥' || s === '♦';
+  const color = s ? (red ? 'red' : 'black') : 'table';
+  const suit = s || '♠♥♦♣';
+  return `<div class="card pc ${color} ${extra}">
+    <div class="corner">${def.letter}<br>${s}</div>
+    <div class="rank">${def.letter}</div><div class="suit"${s ? '' : ' style="font-size:16px;letter-spacing:2px"'}>${suit}</div>
+    <small>${esc(def.name.toUpperCase())}</small>
+    <div class="corner br">${def.letter}<br>${s}</div></div>`;
 };
 
 let selected = new Set();
@@ -375,10 +415,10 @@ function renderBluff() {
   $('bPile').innerHTML = Array.from({ length: Math.min(S.pile, 12) }, (_, i) =>
     `<div class="card back" style="left:${30 + ((i * 37) % 30)}px;top:${10 + ((i * 17) % 20)}px;transform:rotate(${((i * 53) % 50) - 25}deg)"></div>`).join('');
   $('bLastPlay').innerHTML = S.lastPlay
-    ? `<b>${esc(P[S.lastPlay.player].name)}</b>: "${S.lastPlay.count} ${CARDS[S.table].name}" ${CARDS[S.table].icon}` : '';
+    ? `<b>${esc(P[S.lastPlay.player].name)}</b>: "${S.lastPlay.count} ${CARDS[S.table].name}"` : '';
 
   // El
-  const sig = S.hand.join(',') + '|' + S.pile;
+  const sig = S.hand.map(c => c.r + c.s).join(',') + '|' + S.pile;
   if (sig !== lastHandSig) { selected.clear(); lastHandSig = sig; }
   const hand = $('bHand');
   hand.classList.toggle('locked', !canAct || S.forcedCall);
@@ -429,7 +469,7 @@ function bluffFx(f, me) {
     case 'deal':
       SFX.load();
       overlay(`<h2>YENİ EL</h2><div class="sub">Masa kartı</div>${cardHtml(f.table, 'big')}
-        <div class="sub">Sadece ${CARDS[f.table].icon} ${CARDS[f.table].name} ve 🐈‍⬛ Kara Kedi doğru sayılır.</div>`, 2300);
+        <div class="sub">Sadece <b>${CARDS[f.table].name}</b> ve 🃏 Joker doğru sayılır. Gerisi üfürük!</div>`, 2300);
       break;
     case 'play':
       for (let k = 0; k < f.count; k++) setTimeout(SFX.card, k * 110);
@@ -438,12 +478,12 @@ function bluffFx(f, me) {
       SFX.cock();
       bigText('YALAN!', 'live');
       setTimeout(() => {
-        const cards = f.cards.map((c, i) => cardHtml(c, (c === S.table || CARDS[c].wild) ? 'good' : 'bad')
+        const cards = f.cards.map((c, i) => cardHtml(c, (c.r === S.table || CARDS[c.r].wild) ? 'good' : 'bad')
           .replace('class="card', `style="animation-delay:${i * .25}s" class="card`)).join('');
         overlay(`<h2>${nm(f.caller)}: "YALAN!"</h2>
           <div class="sub">${nm(f.accused)} kartlarını açıyor...</div>
           <div class="reveal-cards">${cards}</div>
-          <h2 style="font-size:26px;color:${f.truthful ? '#6ad08a' : 'var(--red2)'}">${f.truthful ? 'DOĞRU SÖYLÜYORDU!' : 'BLÖF YAKALANDI!'}</h2>
+          <h2 style="font-size:26px;color:${f.truthful ? '#6ad08a' : 'var(--red2)'}">${f.truthful ? 'DOĞRU SÖYLÜYORDU!' : 'ÜFÜRÜK YAKALANDI!'}</h2>
           <div class="sub"><b>${nm(f.loser)}</b> tetiği çekecek.</div>`, 2400);
       }, 700);
       break;

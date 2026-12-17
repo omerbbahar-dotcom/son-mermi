@@ -16,8 +16,8 @@
     <p class="tag">Bir altıpatlar. Kaç mermi olduğunu bilirsin — sırasını değil.</p>
     <input id="nameInput" maxlength="16" placeholder="Takma adın" autocomplete="off">
     <div class="modes">
-      <button class="mode-btn selected" data-mode="duel"><span>🔫</span><b>Düello</b><small>2 oyuncu • tek silah • eşyalar</small></button>
-      <button class="mode-btn" data-mode="bluff"><span>🃏</span><b>Blöf Masası</b><small>2–4 oyuncu • kart blöfü • herkese bir tabanca</small></button>
+      <button class="mode-btn selected" data-mode="duel"><span>🔫</span><b>Rulet</b><small>2–4 oyuncu • tek silah • eşyalar</small></button>
+      <button class="mode-btn" data-mode="bluff"><span>🃏</span><b>Üfürme Şov</b><small>2–4 oyuncu • iskambil blöfü • herkese bir tabanca</small></button>
     </div>
     <button id="createBtn" class="btn big">Oda Kur</button>
     <div class="or">ya da</div>
@@ -27,23 +27,23 @@
     </div>
     <div id="lobbyErr" class="err"></div>
     <details class="rules">
-      <summary>Nasıl oynanır? — Blöf Masası</summary>
+      <summary>Nasıl oynanır? — Üfürme Şov</summary>
       <ul>
-        <li>Herkese 5 kart dağıtılır: 🌙 Ay, ☀️ Güneş, ⭐ Yıldız ve joker <b>🐈‍⬛ Kara Kedi</b>. Her elde bir <b>masa kartı</b> seçilir.</li>
-        <li>Sıran gelince 1–3 kartı kapalı atarsın ve hepsi masa kartıymış gibi davranırsın. Kara Kedi her zaman doğru sayılır.</li>
+        <li>Herkese iskambil destesinden 5 kart dağıtılır: <b>As, Papaz, Kız, Vale</b> ve joker <b>🃏 Joker</b>. Her elde bir <b>masa kartı</b> (ör. Papaz) seçilir.</li>
+        <li>Sıran gelince 1–3 kartı kapalı atarsın ve hepsi masa kartıymış gibi üfürürsün. Joker her zaman doğru sayılır.</li>
         <li>Sıradaki oyuncu ya kendi kartını atar ya da <b>"YALAN!"</b> der. Kartlar açılır: blöf yapan ya da haksız yere suçlayan kendi tabancasının tetiğini çeker.</li>
         <li>Her tabancada 6 haznede 1 mermi var. Her tetikte ölme ihtimali artar (%17 → %20 → %25 → ...). Masada sağ kalan son kişi kazanır.</li>
         <li>Kimsede kart kalmadıysa sıradaki oyuncu "Yalan!" demek zorundadır.</li>
       </ul>
     </details>
     <details class="rules">
-      <summary>Nasıl oynanır? — Düello</summary>
+      <summary>Nasıl oynanır? — Rulet</summary>
       <ul>
         <li>Her doldurmada silaha kaç <b>dolu</b> ve kaç <b>boş</b> mermi konduğu herkese gösterilir, sonra silindir karıştırılır.</li>
-        <li>Sıran geldiğinde <b>kendine</b> ya da <b>rakibine</b> sıkarsın.</li>
-        <li>Kendine sıkıp <b>boş</b> çıkarsa sıra yine sendedir. Diğer her durumda sıra rakibe geçer.</li>
-        <li>Her doldurmada iki oyuncu da eşya alır. Sıkmadan önce istediğin kadar eşya kullanabilirsin.</li>
-        <li>Canı biten eli kaybeder. <b>2 eli</b> kazanan düelloyu alır. Süre dolarsa silah sana patlar!</li>
+        <li>2–4 kişi oynanır. Sıran geldiğinde <b>kendine</b> ya da istediğin bir <b>rakibe</b> sıkarsın.</li>
+        <li>Kendine sıkıp <b>boş</b> çıkarsa sıra yine sendedir. Diğer her durumda sıra sıradaki oyuncuya geçer.</li>
+        <li>Her doldurmada herkes eşya alır. Sıkmadan önce istediğin kadar eşya kullanabilirsin.</li>
+        <li>Canı biten masadan düşer. 2 kişide <b>2 eli</b> kazanan, 3–4 kişide masada <b>son kalan</b> kazanır. Süre dolarsa silah sana patlar!</li>
       </ul>
     </details>
   </div>
@@ -52,7 +52,7 @@
 <!-- BEKLEME -->
 <section id="waiting" class="screen">
   <div class="lobby-box">
-    <div class="mode-name" id="waitMode">Düello</div>
+    <div class="mode-name" id="waitMode">Rulet</div>
     <h2 id="waitTitle">Rakip bekleniyor...</h2>
     <p>Oda kodu</p>
     <div id="roomCode" class="room-code">----</div>
@@ -67,15 +67,7 @@
 <!-- OYUN -->
 <section id="game" class="screen">
   <div class="table" id="duelTable">
-    <div class="player-panel opp" id="oppPanel">
-      <div class="pinfo">
-        <div class="pname" id="oppName">Rakip</div>
-        <div class="wins" id="oppWins"></div>
-      </div>
-      <div class="hp" id="oppHp"></div>
-      <div class="status" id="oppStatus"></div>
-      <div class="items" id="oppItems"></div>
-    </div>
+    <div class="opp-row" id="oppRow"></div>
 
     <div class="center">
       <div class="round-label" id="roundLabel">1. EL</div>
@@ -87,7 +79,7 @@
       <div class="timer"><div id="timerBar"></div></div>
       <div class="actions">
         <button id="shootSelf" class="btn shoot self">Kendine sık</button>
-        <button id="shootOpp" class="btn shoot opp">Rakibe sık</button>
+        <div id="shootTargets" class="shoot-targets"></div>
       </div>
       <div id="barutBadge" class="badge hidden">🧨 Barut aktif: sıradaki dolu atış 2 hasar</div>
     </div>
@@ -103,7 +95,7 @@
     </div>
   </div>
 
-  <!-- BLÖF MASASI -->
+  <!-- ÜFÜRME ŞOV -->
   <div class="table bluff hidden" id="bluffTable">
     <div class="seats" id="bSeats"></div>
     <div class="b-center">

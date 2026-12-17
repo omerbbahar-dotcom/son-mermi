@@ -2,8 +2,8 @@
 
 Tarayıcıda oynanan online rus ruleti oyunu. İki mod:
 
-- **Düello** — 2 oyuncu, tek silah, dolu/boş mermi sayısı bilinir, eşyalarla oynanır.
-- **Blöf Masası** — 2–4 oyuncu, kart blöfü; yalanı yakalanan kendi tabancasının tetiğini çeker.
+- **Rulet** — 2–4 oyuncu, tek silah, dolu/boş mermi sayısı bilinir, eşyalarla oynanır.
+- **Üfürme Şov** — 2–4 oyuncu, iskambil kartlarıyla blöf; üfürüğü yakalanan kendi tabancasının tetiğini çeker.
 
 ## Kendi bilgisayarında çalıştırma
 
@@ -38,7 +38,7 @@ npm run build
 ## Dosyalar
 
 - `server.js` — bağlantılar, odalar, lobi
-- `lib/duel.js` — Düello kuralları
-- `lib/bluff.js` — Blöf Masası kuralları
+- `lib/duel.js` — Rulet kuralları
+- `lib/bluff.js` — Üfürme Şov kuralları
 - `lib/common.js` — ortak yardımcılar
 - `public/` — arayüz (HTML, CSS, istemci kodu)

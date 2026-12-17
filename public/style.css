@@ -204,3 +204,28 @@ input:focus { border-color: var(--gold); }
 @keyframes tremble { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 #bTimerBar { height: 100%; width: 0; background: var(--gold); }
 #bTimerBar.low { background: var(--red2); }
+
+/* ---------- Rulet: çok oyunculu ---------- */
+.opp-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.opp-row .player-panel { min-width: 190px; background: rgba(0,0,0,.25); border: 1px solid #2c3a30; }
+.opp-row .player-panel.dead { opacity: .35; filter: grayscale(1); }
+.opp-row .items { min-height: 44px; }
+.opp-row .item { width: 40px; height: 40px; font-size: 22px; }
+.opp-row .hp { font-size: 20px; }
+.shoot-targets { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* ---------- İskambil kartları ---------- */
+.card.pc { background: linear-gradient(160deg, #fffdf7, #ece4d2); border-color: #b9ab8c; flex-direction: column; }
+.card.pc .rank { font-size: 38px; font-weight: 800; line-height: 1; font-family: Georgia, "Times New Roman", serif; }
+.card.pc .suit { font-size: 26px; line-height: 1; }
+.card.pc .corner { position: absolute; top: 4px; left: 6px; font-size: 13px; font-weight: 800; line-height: 1; text-align: center; font-family: Georgia, serif; }
+.card.pc .corner.br { top: auto; left: auto; bottom: 4px; right: 6px; transform: rotate(180deg); }
+.card.pc.red { color: #c0201a; }
+.card.pc.black { color: #151515; }
+.card.pc.joker { background: linear-gradient(160deg, #2c1f3c, #120c18); border-color: #9a6ad0; color: #e0c8ff; }
+.card.pc.table { color: #222; }
+.card.pc small { position: absolute; bottom: 6px; font-size: 9px; letter-spacing: 1px; color: #7a6a4a; font-weight: 700; }
+.card.big.pc .rank { font-size: 54px; }
+.card.big.pc .suit { font-size: 30px; }
+.card.pc small { display: none; }
+.card.big.pc small { display: block; bottom: 8px; }
